@@ -12,9 +12,9 @@ MAKEFLAGS += --load-average=$(NPROC)
 #### STM8 device LowerCase
 #
 #DEVICE_FLASH=stm8s003k3
-#DEVICE_FLASH=stm8s103f3
+DEVICE_FLASH=stm8s103f3
 #DEVICE_FLASH=stm8s105c6
-DEVICE_FLASH=stm8s208rb
+#DEVICE_FLASH=stm8s208rb
 
 # Frekvence CPU v Hz. Výchozí: interní oscilátor HSI (HSI_VALUE z SPL) / HSI_DIV.
 # HSI_DIV musí odpovídat CLK_HSIPrescalerConfig() v init() (po resetu čipu je 8!).

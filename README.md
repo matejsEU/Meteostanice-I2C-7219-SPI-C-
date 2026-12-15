@@ -1,36 +1,27 @@
-Meteostanice project
+Meteostanice projekt
 ===========================
 
 Účel/Zadání/Funkce
 -----------------------
 
-* parní mlátička s elektronickým vstřikováním
-    * pára
-    * píst
-    * mikroprocesor
+I2C + 7segment.
 
+Pomocí senzoru BME280 obdržíme data o teplotě které následně přes mikroprocesor STM8S103F3P6 zobrazím na 7 segmentovém displeji MAX7219. Použijeme obě komunikační sběrnice - SPI a I2C bus. Zrealizováno na nepájivém poli.
 
 Schéma zapojení
 -----------------------
-
-![schéma zapojení](./docs/schema.png)
+to be added
 
 Popis funkce
 -----------------------
 
-1. ono se to
-2. samo se to
+Pomocí senzoru BME280 obdržíme data o teplotě které následně přes mikroprocesor STM8S103F3P6 zobrazím na 7 segmentovém displeji MAX7219.
 
-ToDo
------------------------
-
-* ještě chybí tamto
 
 Zhodnocení
 -----------------------
 
-Na tomto projektu jsem se naučíl jedno a druhé a došlo mi jak funguje třetí.
-Zlepšil jsem se v tamtom.
+to be added
 
 Svou práci bych ohodnotil chvalitebně, protože jsem nepracoval úplně samostatně,
 ale vše jsem implementoval a prozkoumal.
