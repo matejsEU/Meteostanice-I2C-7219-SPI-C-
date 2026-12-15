@@ -1,7 +1,8 @@
-#include <stm8s.h>
 #include "main.h"
 #include "milis.h"
-#include "weather_bus.h"
+#include "hwspi.h"
+#include "swi2c.h"
+#include "max7219.h"
 #include "bme280.h"
 
 void init(void)
@@ -9,37 +10,73 @@ void init(void)
     CLK_HSIPrescalerConfig(CLK_PRESCALER_HSIDIV1);
     init_milis();
     GPIOINIT(LED, GPIO_MODE_OUT_PP_LOW_SLOW);
-    weather_bus_init();
-    display_init();
+    swi2c_init();
+    hwspi_init();
+}
+
+// Sedm číslic v režimu Code B, levá číslice jako symbol veličiny.
+void display_number(int32_t value, uint8_t label)
+{
+    uint8_t i, digit, negative = value < 0;
+    uint32_t number = negative ? -(uint32_t)value : (uint32_t)value;
+    for (i = 0; i < 7; i++) {
+        digit = 15; // prázdná číslice
+        if (number || i <= 2) {
+            digit = number % 10;
+            number /= 10;
+            if (i == 2) digit |= 0x80; // desetinná tečka
+        } else if (negative) {
+            digit = 10; // minus
+            negative = 0;
+        }
+        hwspi_tx2x8(DIGIT0 + i, digit);
+    }
+    hwspi_tx2x8(DIGIT7, label);
 }
 
 int main(void)
 {
-    uint32_t time, page_time, pressure=0, humidity=0;
-    int32_t temperature=0;
-    uint8_t state=0, page=0, valid=0;
+    uint32_t time, page_time, pressure = 0, humidity = 0;
+    int32_t temperature = 0;
+    uint8_t measuring = 0, ready = 0, valid = 0, page = 0, i;
     init();
-    time=milis();
-    page_time=time;
-    while(1){
-        if(state==0 && milis()-time>=2000){
-            if(bme_init() && bme_start())state=1;
-            else {valid=0;display_number(0,0,0x79);}
-            time=milis();
+
+    // Inicializace displeje podle školního příkladu.
+    hwspi_tx2x8(SHUTDOWN, SHUTDOWN_OFF);
+    hwspi_tx2x8(SCAN_LIMIT, 7);
+    hwspi_tx2x8(DECODE_MODE, 0x7f);
+    hwspi_tx2x8(INTENSITY, 1);
+    hwspi_tx2x8(DISPLAY_TEST, DISPLAY_TEST_OFF);
+    for (i = DIGIT0; i < DIGIT7; i++) hwspi_tx2x8(i, 15);
+    hwspi_tx2x8(DIGIT7, 0);
+    hwspi_tx2x8(SHUTDOWN, SHUTDOWN_ON);
+
+    time = milis() - 2000;
+    page_time = milis();
+    while (1) {
+        if (!measuring && milis() - time >= 2000) {
+            time = milis();
+            if (!ready) ready = bme_init();
+            if (ready && bme_start()) measuring = 1;
+            else { ready = 0; valid = 0; }
         }
-        if(state==1 && milis()-time>=50){
-            valid=bme_measure(&temperature,&pressure,&humidity);
-            if(valid)REVERSE(LED);
-            else display_number(0,0,0x79);
-            state=0;
-            time=milis();
+        if (measuring && milis() - time >= 50) {
+            valid = bme_measure(&temperature, &pressure, &humidity);
+            ready = valid;
+            measuring = 0;
+            if (valid) REVERSE(LED);
         }
-        if(valid && milis()-page_time>=2000){
-            if(page==0)display_number(temperature,2,0x39);
-            if(page==1)display_number(pressure,2,0x73);
-            if(page==2)display_number(humidity,2,0x76);
-            page=(page+1)%3;
-            page_time=milis();
+        if (milis() - page_time >= 2000) {
+            page_time = milis();
+            if (!valid) {
+                for (i = DIGIT0; i < DIGIT7; i++) hwspi_tx2x8(i, 15);
+                hwspi_tx2x8(DIGIT7, 0x4f); // E
+            } else {
+                if (page == 0) display_number(temperature, 0x4e); // C
+                if (page == 1) display_number(pressure, 0x67); // P
+                if (page == 2) display_number(humidity, 0x37); // H
+                page = (page + 1) % 3;
+            }
         }
     }
 }
