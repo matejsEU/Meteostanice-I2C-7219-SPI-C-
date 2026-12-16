@@ -3,12 +3,12 @@
 
 #include "stm8s.h"
 
-#define SWSPI_DIN_PORT  GPIOE
-#define SWSPI_DIN_PIN   GPIO_PIN_0
-#define SWSPI_CS_PORT   GPIOD
-#define SWSPI_CS_PIN    GPIO_PIN_5
-#define SWSPI_CLK_PORT  GPIOD
-#define SWSPI_CLK_PIN   GPIO_PIN_6
+#define SWSPI_DIN_PORT  GPIOC
+#define SWSPI_DIN_PIN   GPIO_PIN_6
+#define SWSPI_CS_PORT   GPIOA
+#define SWSPI_CS_PIN    GPIO_PIN_3
+#define SWSPI_CLK_PORT  GPIOC
+#define SWSPI_CLK_PIN   GPIO_PIN_5
 /*----------------------------------------------------*/
 
 #define SWSPI_NOOP          0   // No operation

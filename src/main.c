@@ -1,8 +1,7 @@
 #include "main.h"
 #include "milis.h"
-#include "hwspi.h"
+#include "swspi.h"
 #include "swi2c.h"
-#include "max7219.h"
 #include "bme280.h"
 
 void init(void)
@@ -11,7 +10,7 @@ void init(void)
     init_milis();
     GPIOINIT(LED, GPIO_MODE_OUT_PP_LOW_SLOW);
     swi2c_init();
-    hwspi_init();
+    swspi_init();
 }
 
 // Sedm číslic v režimu Code B, levá číslice jako symbol veličiny.
@@ -29,9 +28,9 @@ void display_number(int32_t value, uint8_t label)
             digit = 10; // minus
             negative = 0;
         }
-        hwspi_tx2x8(DIGIT0 + i, digit);
+        swspi_tx2x8(SWSPI_DIGIT0 + i, digit);
     }
-    hwspi_tx2x8(DIGIT7, label);
+    swspi_tx2x8(SWSPI_DIGIT7, label);
 }
 
 int main(void)
@@ -42,14 +41,14 @@ int main(void)
     init();
 
     // Inicializace displeje podle školního příkladu.
-    hwspi_tx2x8(SHUTDOWN, SHUTDOWN_OFF);
-    hwspi_tx2x8(SCAN_LIMIT, 7);
-    hwspi_tx2x8(DECODE_MODE, 0x7f);
-    hwspi_tx2x8(INTENSITY, 1);
-    hwspi_tx2x8(DISPLAY_TEST, DISPLAY_TEST_OFF);
-    for (i = DIGIT0; i < DIGIT7; i++) hwspi_tx2x8(i, 15);
-    hwspi_tx2x8(DIGIT7, 0);
-    hwspi_tx2x8(SHUTDOWN, SHUTDOWN_ON);
+    swspi_tx2x8(SWSPI_SHUTDOWN, SWSPI_DISPLAY_OFF);
+    swspi_tx2x8(SWSPI_SCAN_LIMIT, 7);
+    swspi_tx2x8(SWSPI_DECODE_MODE, 0x7f);
+    swspi_tx2x8(SWSPI_INTENSITY, 1);
+    swspi_tx2x8(SWSPI_DISPLAY_TEST, SWSPI_DISPLAY_TEST_OFF);
+    for (i = SWSPI_DIGIT0; i < SWSPI_DIGIT7; i++) swspi_tx2x8(i, 15);
+    swspi_tx2x8(SWSPI_DIGIT7, 0);
+    swspi_tx2x8(SWSPI_SHUTDOWN, SWSPI_DISPLAY_ON);
 
     time = milis() - 2000;
     page_time = milis();
@@ -57,8 +56,11 @@ int main(void)
         if (!measuring && milis() - time >= 2000) {
             time = milis();
             if (!ready) ready = bme_init();
-            if (ready && bme_start()) measuring = 1;
-            else { ready = 0; valid = 0; }
+            if (ready && bme_start()) {
+                // Cas mereni pocitame az od dokonceni I2C zapisu.
+                time = milis();
+                measuring = 1;
+            } else { ready = 0; valid = 0; }
         }
         if (measuring && milis() - time >= 50) {
             valid = bme_measure(&temperature, &pressure, &humidity);
@@ -69,8 +71,8 @@ int main(void)
         if (milis() - page_time >= 2000) {
             page_time = milis();
             if (!valid) {
-                for (i = DIGIT0; i < DIGIT7; i++) hwspi_tx2x8(i, 15);
-                hwspi_tx2x8(DIGIT7, 0x4f); // E
+                for (i = SWSPI_DIGIT0; i < SWSPI_DIGIT7; i++) swspi_tx2x8(i, 15);
+                swspi_tx2x8(SWSPI_DIGIT7, 0x4f); // E
             } else {
                 if (page == 0) display_number(temperature, 0x4e); // C
                 if (page == 1) display_number(pressure, 0x67); // P

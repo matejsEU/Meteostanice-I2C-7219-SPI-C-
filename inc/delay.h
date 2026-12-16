@@ -12,4 +12,7 @@
 void delay_us(uint16_t us);     // 0 = return immediately
 void delay_ms(uint16_t ms);     // 0 = return immediately
 
+// Kompatibilita se starsi skolni knihovnou swi2c.
+#define _delay_us delay_us
+
 #endif /* DELAY_H */
